@@ -5,7 +5,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "my-app",
-	"main": "./src/worker/index.ts",
+	"main": "./src/index.ts",
 	"compatibility_date": "2025-10-08",
 	"compatibility_flags": [
 		"nodejs_compat"
@@ -14,18 +14,25 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"main": "./src/worker/index.ts",
+	/*
 	"assets": {
 		"directory": "./dist/client",
 		"not_found_handling": "single-page-application"
 	},
-  	"d1_databases": [
-    		{
-      		"binding": "my_db",
-      		"database_name": "my-db",
-      		"database_id": "dd5fd4d7-f30d-4f82-aac1-7fe94d0cb67b"
-    		}
-  	]
-
+	*/
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "my-db",
+			"database_id": "dd5fd4d7-f30d-4f82-aac1-7fe94d0cb67b"
+		},
+		{
+			"binding": "address_book_db",
+			"database_name": "address-book-db",
+			"database_id": "0ee41f6d-a169-4444-be50-f0ce143c85a5"
+		}
+	]
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

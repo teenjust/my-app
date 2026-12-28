@@ -1,66 +1,172 @@
-// src/App.tsx
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createContact, deleteContact, searchContacts, type Contact } from "./api";
 
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
-import cloudflareLogo from "./assets/Cloudflare_Logo.svg";
-import honoLogo from "./assets/hono.svg";
-import "./App.css";
+const emptyForm = { name: "", phone: "", address: "" };
 
-function App() {
-	const [count, setCount] = useState(0);
-	const [name, setName] = useState("unknown");
+export default function App() {
+  const [keyword, setKeyword] = useState("");
+  const [query, setQuery] = useState(""); // 마지막으로 조회한 검색어
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const latest = useRef(0); // 늦게 도착한 이전 응답은 무시
 
-	return (
-		<>
-			<div>
-				<a href="https://vite.dev" target="_blank">
-					<img src={viteLogo} className="logo" alt="Vite logo" />
-				</a>
-				<a href="https://react.dev" target="_blank">
-					<img src={reactLogo} className="logo react" alt="React logo" />
-				</a>
-				<a href="https://hono.dev/" target="_blank">
-					<img src={honoLogo} className="logo cloudflare" alt="Hono logo" />
-				</a>
-				<a href="https://workers.cloudflare.com/" target="_blank">
-					<img
-						src={cloudflareLogo}
-						className="logo cloudflare"
-						alt="Cloudflare logo"
-					/>
-				</a>
-			</div>
-			<h1>Vite + React + Hono + Cloudflare</h1>
-			<div className="card">
-				<button
-					onClick={() => setCount((count) => count + 1)}
-					aria-label="increment"
-				>
-					count is {count}
-				</button>
-				<p>
-					Edit <code>src/App.tsx</code> and save to test HMR
-				</p>
-			</div>
-			<div className="card">
-				<button
-					onClick={() => {
-						fetch("/api/")
-							.then((res) => res.json() as Promise<{ name: string }>)
-							.then((data) => setName(data.name));
-					}}
-					aria-label="get name"
-				>
-					Name from API is: {name}
-				</button>
-				<p>
-					Edit <code>worker/index.ts</code> to change the name
-				</p>
-			</div>
-			<p className="read-the-docs">Click on the logos to learn more</p>
-		</>
-	);
+  const load = useCallback(async (q: string) => {
+    const seq = ++latest.current;
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await searchContacts(q);
+      if (seq !== latest.current) return;
+      setContacts(rows);
+      setQuery(q);
+    } catch (e) {
+      if (seq !== latest.current) return;
+      setContacts([]);
+      setError((e as Error).message);
+    } finally {
+      if (seq === latest.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load("");
+  }, [load]);
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault();
+    load(keyword.trim());
+  }
+
+  function openForm() {
+    setForm(emptyForm);
+    setFormError("");
+    dialog.current?.showModal();
+  }
+
+  async function onSave(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setFormError("");
+    try {
+      await createContact(form);
+      dialog.current?.close();
+      setKeyword("");
+      await load("");
+    } catch (err) {
+      setFormError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onDelete(c: Contact) {
+    if (!window.confirm(`${c.name} (${c.phone}) 항목을 삭제할까요?`)) return;
+    try {
+      await deleteContact(c.id);
+      await load(query);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function onDownload() {
+    try {
+      const { downloadExcel } = await import("./excel");
+      await downloadExcel(contacts);
+    } catch {
+      setError("엑셀 파일을 만들지 못했습니다.");
+    }
+  }
+
+  const field = (key: keyof typeof emptyForm) => ({
+    value: form[key],
+    onChange: (e: { target: { value: string } }) =>
+      setForm((f) => ({ ...f, [key]: e.target.value })),
+  });
+
+  return (
+    <main>
+      <header>
+        <h1>주소록</h1>
+        <button className="primary" onClick={openForm}>+ 등록</button>
+      </header>
+
+      <form className="search" role="search" onSubmit={onSearch}>
+        <input
+          type="search"
+          aria-label="검색어"
+          placeholder="이름, 전화번호, 주소"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
+        <button className="primary">조회</button>
+      </form>
+
+      <div className="toolbar">
+        <span>{loading ? "조회 중…" : `총 ${contacts.length}건`}</span>
+        <button onClick={onDownload} disabled={loading || contacts.length === 0}>
+          엑셀 내려받기
+        </button>
+      </div>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {contacts.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th>이름</th>
+              <th>전화번호</th>
+              <th>주소</th>
+              <th aria-label="삭제" />
+            </tr>
+          </thead>
+          <tbody>
+            {contacts.map((c) => (
+              <tr key={c.id}>
+                <td className="name">{c.name}</td>
+                <td className="phone"><a href={`tel:${c.phone}`}>{c.phone}</a></td>
+                <td className="address">{c.address}</td>
+                <td className="actions">
+                  <button className="danger" onClick={() => onDelete(c)}>삭제</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        !loading && !error && (
+          <p className="empty">{query ? "조회 결과가 없습니다." : "등록된 주소록이 없습니다."}</p>
+        )
+      )}
+
+      <dialog ref={dialog}>
+        <form onSubmit={onSave}>
+          <h2>주소록 등록</h2>
+          <label>
+            이름
+            <input required maxLength={50} autoComplete="off" {...field("name")} />
+          </label>
+          <label>
+            전화번호
+            <input required type="tel" maxLength={20} placeholder="010-1234-5678" autoComplete="off" {...field("phone")} />
+          </label>
+          <label>
+            주소
+            <input maxLength={200} autoComplete="off" {...field("address")} />
+          </label>
+          {formError && <p className="error" role="alert">{formError}</p>}
+          <div className="buttons">
+            <button type="button" onClick={() => dialog.current?.close()}>취소</button>
+            <button className="primary" disabled={saving}>{saving ? "저장 중…" : "저장"}</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  );
 }
-
-export default App;
