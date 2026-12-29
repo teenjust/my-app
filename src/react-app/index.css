@@ -29,7 +29,7 @@ button.primary { background: #2457d6; border-color: #2457d6; color: #fff; }
 button.danger { color: #c0271d; }
 
 table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { padding: 7px 12px; border-bottom: 1px solid #e4e7ee; text-align: left; }
+th, td { height: 50px; padding: 0 12px; border-bottom: 1px solid #e4e7ee; text-align: left; }
 td.name, td.phone { white-space: nowrap; }
 td.name { font-weight: 600; }
 td.address { overflow-wrap: anywhere; }
@@ -54,6 +54,54 @@ dialog .error { margin: 0; }
 .auth label { display: grid; gap: 4px; }
 .auth .error { margin: 0; }
 
+/* 그리드 행 높이 50px */
+td button { min-height: 36px; }
+
+nav, .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+nav { border-bottom: 1px solid #dde1e8; }
+nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 0 12px; color: #667085; }
+nav button[aria-current] { border-bottom-color: #2457d6; color: #1c2230; font-weight: 700; }
+.tabs button[aria-pressed="true"] { background: #1c2230; border-color: #1c2230; color: #fff; }
+textarea { font: inherit; font-size: 16px; width: 100%; border: 1px solid #c9ced8; border-radius: 8px; padding: 10px 12px; color: inherit; }
+ul { list-style: none; padding: 0; margin: 0; }
+.hint, .muted { color: #667085; }
+small { display: block; color: #667085; font-weight: 400; }
+button.link { border: 0; background: none; padding: 0; color: #2457d6; text-align: left; }
+
+.panel { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.panel h2 { font-size: 1.3rem; }
+.panel h3 { margin: 0; font-size: 1rem; }
+.panel p { margin: 4px 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.content { white-space: pre-wrap; overflow-wrap: anywhere; }
+.form { display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
+.form > label { display: grid; gap: 4px; }
+
+.meeting-list li { margin-bottom: 8px; }
+.meeting-list button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-radius: 12px; text-align: left; white-space: normal; }
+.money { white-space: nowrap; font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips li { background: #eef1f7; border-radius: 999px; padding: 4px 12px; }
+
+.expenses li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid #e4e7ee; padding: 4px 0; overflow-wrap: anywhere; }
+.total { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; padding-top: 8px; }
+
+fieldset { border: 1px solid #c9ced8; border-radius: 8px; padding: 12px; margin: 0; min-width: 0; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+.person { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.person input { width: 20px; min-height: 20px; flex: none; }
+
+.year { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; white-space: nowrap; }
+.year input { width: 120px; }
+.report .num { text-align: right; white-space: nowrap; }
+.report .sub { background: #f7f8fb; }
+.report tfoot td { font-weight: 700; border-top: 2px solid #1c2230; }
+dialog h3 { font-size: 1rem; margin: 16px 0 4px; }
+dialog p { margin: 0 0 12px; }
+
+.search { margin-bottom: 12px; }
+
 /* 모바일: 표를 카드 형태로 */
 @media (max-width: 640px) {
   table, tbody { display: block; background: none; }
@@ -70,4 +118,15 @@ dialog .error { margin: 0; }
   td { padding: 0; border: 0; grid-column: 1; }
   td.name, td.phone { white-space: normal; }
   td.actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: auto; }
+}
+
+@media (max-width: 640px) {
+  .expenses li { grid-template-columns: 1fr auto; }
+  .expenses .group { grid-column: 1 / -1; }
+  /* 현황 표는 3칸이라 모바일에서도 표 그대로 */
+  table.report { display: table; background: #fff; }
+  .report thead { display: table-header-group; }
+  .report tbody { display: table-row-group; }
+  .report tr { display: table-row; }
+  .report td { display: table-cell; padding: 6px 8px; border-bottom: 1px solid #e4e7ee; }
 }

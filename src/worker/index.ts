@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { admin, auth, requireLogin, type AppEnv } from "./auth";
+import { expenses, meetings } from "./meetings";
 
 // "DB"는 wrangler 설정의 d1_databases.binding 이름과 같아야 합니다.
 const app = new Hono<AppEnv>();
@@ -18,6 +19,14 @@ app.route("/api/admin", admin);
 // 주소록 API는 로그인한 사용자만
 app.use("/api/contacts", requireLogin);
 app.use("/api/contacts/*", requireLogin);
+
+// 모임, 지출 API도 로그인 필요
+app.use("/api/meetings", requireLogin);
+app.use("/api/meetings/*", requireLogin);
+app.use("/api/expenses", requireLogin);
+app.use("/api/expenses/*", requireLogin);
+app.route("/api/meetings", meetings);
+app.route("/api/expenses", expenses);
 
 // 조회: /api/contacts?q=검색어 (이름, 전화번호, 주소)
 app.get("/api/contacts", async (c) => {

@@ -66,3 +66,47 @@ export const approveMember = (id: number) => post(`/api/admin/users/${id}/approv
 export async function removeMember(id: number): Promise<void> {
   await request(`/api/admin/users/${id}`, { method: "DELETE" });
 }
+
+export type Attendee = { contactId: number; name: string; phone: string };
+export type Expense = {
+  id: number;
+  usedDate: string;
+  place: string;
+  amount: number;
+  note: string;
+};
+export type Meeting = {
+  id: number;
+  title: string;
+  date: string;
+  content: string;
+  attendees: Attendee[];
+  expenses: Expense[];
+};
+export type ExpenseInput = Omit<Expense, "id">;
+export type MeetingInput = { title: string; date: string; content: string; contactIds: number[] };
+
+const put = (url: string, body: object) =>
+  request(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+export async function listMeetings(): Promise<Meeting[]> {
+  return (await request("/api/meetings")).json();
+}
+export async function saveMeeting(data: MeetingInput, id?: number): Promise<number> {
+  const res = id ? await put(`/api/meetings/${id}`, data) : await post("/api/meetings", data);
+  return ((await res.json()) as { id: number }).id;
+}
+export async function deleteMeeting(id: number): Promise<void> {
+  await request(`/api/meetings/${id}`, { method: "DELETE" });
+}
+export async function saveExpense(meetingId: number, data: ExpenseInput, id?: number) {
+  if (id) await put(`/api/expenses/${id}`, data);
+  else await post(`/api/meetings/${meetingId}/expenses`, data);
+}
+export async function deleteExpense(id: number): Promise<void> {
+  await request(`/api/expenses/${id}`, { method: "DELETE" });
+}
