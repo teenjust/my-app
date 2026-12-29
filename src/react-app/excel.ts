@@ -1,5 +1,6 @@
 import writeXlsxFile from "write-excel-file/browser";
 import type { Contact } from "./api";
+import { formatPhone } from "./phone";
 
 export async function downloadExcel(contacts: Contact[]) {
   const header = ["이름", "전화번호", "주소", "등록일시"].map((value) => ({
@@ -9,7 +10,7 @@ export async function downloadExcel(contacts: Contact[]) {
 
   // 모두 문자열로 저장해야 전화번호의 앞자리 0이 유지됩니다.
   const rows = contacts.map((c) =>
-    [c.name, c.phone, c.address, c.created_at].map((value) => ({
+    [c.name, formatPhone(c.phone), c.address, c.created_at].map((value) => ({
       value,
       type: String,
     })),

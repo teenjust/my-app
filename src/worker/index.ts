@@ -1,9 +1,23 @@
 import { Hono } from "hono";
+import { admin, auth, requireLogin, type AppEnv } from "./auth";
 
 // "DB"는 wrangler 설정의 d1_databases.binding 이름과 같아야 합니다.
-type Bindings = { DB: D1Database };
+const app = new Hono<AppEnv>();
 
-const app = new Hono<{ Bindings: Bindings }>();
+// POST 요청은 JSON만 허용 (다른 사이트의 폼 전송 차단)
+app.use("/api/*", async (c, next) => {
+  if (c.req.method === "POST" && !c.req.header("content-type")?.includes("application/json")) {
+    return c.json({ error: "JSON 형식으로 보내주세요." }, 415);
+  }
+  await next();
+});
+
+app.route("/api/auth", auth);
+app.route("/api/admin", admin);
+
+// 주소록 API는 로그인한 사용자만
+app.use("/api/contacts", requireLogin);
+app.use("/api/contacts/*", requireLogin);
 
 // 조회: /api/contacts?q=검색어 (이름, 전화번호, 주소)
 app.get("/api/contacts", async (c) => {
@@ -30,9 +44,6 @@ app.get("/api/contacts", async (c) => {
 
 // 등록
 app.post("/api/contacts", async (c) => {
-  if (!c.req.header("content-type")?.includes("application/json")) {
-    return c.json({ error: "JSON 형식으로 보내주세요." }, 415);
-  }
   const body = await c.req.json<Record<string, unknown>>().catch(() => null);
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const name = text(body?.name);
